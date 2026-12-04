@@ -57,14 +57,15 @@ To run the project locally:
 ```
 Browser (form + public/app.js fetch)
         |
-        |  POST /lost  or  POST /found  (JSON)
+        |  GET /lost  or  GET /found  (page)   |   POST /lost  or  POST /found  (JSON)
         v
 routes/lost.js | routes/found.js        -> wires paths to controller functions
                                            requireLogin on POST and DELETE (401 if not logged in)
         |
         v
 controllers/lostController.js | foundController.js   -> req/res <-> service
-        |
+        |                                               GET: res.render("lost" | "found")
+        |                                                 -> views/lost.ejs | views/found.ejs
         v
 services/lostService.js | foundService.js           -> validation (400 on bad input)
                                                        delete: isOwnerOrAdmin (services/ownership.js)
@@ -83,6 +84,13 @@ Browser (signup/login forms) -> POST /signup, POST /login, POST /logout
         v
 routes/auth.js -> controllers/authController.js -> services/authService.js (bcrypt)
         -> repositories/usersRepository.js -> models/User.js (username, passwordHash, role) -> MongoDB
+services/authService.js -> dtos/userDto.js userInfo() -> {id, username, role}
+        (strips passwordHash before the user goes back to the controller / session)
+controllers/authController.js -> res.render("signup" | "login") -> views/signup.ejs | views/login.ejs
+
+Making an admin (run on the server, not through the web app):
+npm run make-admin -- <username> -> scripts/makeAdmin.js -> models/User.js (sets role: "admin") -> MongoDB
+        (reads MONGODB_URI from .env; connects to MongoDB directly, then disconnects)
 express-session + connect-mongo -> session stored in MongoDB, browser only gets the connect.sid cookie;
                                    req.session.user = {id, username, role} is what requireLogin
                                    and isOwnerOrAdmin check
@@ -102,7 +110,12 @@ tests/foundService.test.js (Jest) -> runs services/foundService.js with
 __tests__/healthController.test.js (Jest) -> tests getHealth, no database needed
 
 
-src/input.css -> Tailwind build (npm run build:css) -> public/style.css, linked by the views
+Views (EJS, rendered by the controllers above; res.locals.user from the session):
+views/lost.ejs | found.ejs | login.ejs | signup.ejs
+        -> each includes views/partials/header.ejs (nav, logout form, HTMX script)
+           and views/partials/footer.ejs (loads public/app.js)
+
+src/input.css -> Tailwind build (npm run build:css) -> public/style.css, linked by views/partials/header.ejs
 
 HTMX: DELETE /lost/:id and /found/:id return an empty 200, and HTMX swaps out that item's <li>
 
