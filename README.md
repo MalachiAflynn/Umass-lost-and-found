@@ -1,4 +1,4 @@
-# Group Project
+# Umass-lost-and-found
 
 ## Team Roster
 
@@ -32,7 +32,7 @@ To run the project locally:
    `git clone https://github.com/MalachiAflynn/group-project.git`
 
 2. Go into the project folder and open it in the dev container:
-   `cd group-project`
+   `cd Umass-lost-and-found`
 
 3. Copy the example env file:
    `cp .env.example .env`
@@ -192,8 +192,6 @@ Every new account is a `member`. The signup form never reads a role, so nobody c
 2. Run `npm run make-admin -- <username>`. **Expect** `<username> is now an admin`. If the name is wrong you'll see `No user named <username>`.
 3. If that user is logged in, they need to log out and log back in. The role is saved in the session at login, so the change only shows up after a new login.
 
-
-
 ### Testing the authorization rule
 
 Only the person who posted a Lost or Found item, or an admin, can delete it. The check happens in two places:
@@ -217,7 +215,7 @@ The same steps work on `/found`. `npm test` checks the same rule without a datab
 
 Findings: tested keyboard navigation on the Lost, Found, Login, and Signup pages using Tab. The form were properly labeled and i saw which feild or button was selected when i used tab. I found that deleting an item with HTMX caused keyboard focus to be lost.
 
-Fix: updated public/app.js so focus moves to another Delete button after deletion, and  if no items remain it moves to the first form field.
+Fix: updated public/app.js so focus moves to another Delete button after deletion, and if no items remain it moves to the first form field.
 
 Testing: checked the fix on both Lost and Found using Tab and Enter. I also checked color contrast using WebAIM and Chrome DevTools. All tested combinations have passed WCAG AA (4.5:1 minimum): body text (14.12:1), buttons/navigation (9.41:1), hover states (13.21:1 and 9.41:1), Delete button (7.13:1), and item card text (12.69:1).
 
@@ -307,4 +305,5 @@ For accessibility fix, i made the decison to move keyboard focus to another Dele
 I put the ownership check inside the service: `removeLostItem` and `removeFoundItem` load the item, then call `isOwnerOrAdmin` before deleting it. The alternative was a route-level middleware like `requireOwner` on the delete routes that loads the item and compares owners before the controller runs. That would leave the services unchanged, but the middleware would have to know which model to load for each route, so it would either skip the service layer and call the repositories directly or need a separate copy for Lost and Found. It would also load the item twice, once to check it and once to delete it. Keeping the check in the service means it runs on the same item that gets deleted, and our Jest tests can check the 403 by calling the service with a fake user and a mocked repository. The alternative would have cost duplicate loading code, and a rule that is easy to skip: if someone adds a new route later, like a "mark as claimed" update, and forgets the middleware, anyone could change anyone's item.
 
 ### Sprint 4, Caleb Richards - Authorization (Sessions Instead of Tokens)
+
 For login I used express-session with the sessions stored in MongoDB through connect-mongo, instead of a token scheme like a JWT. With a JWT, the server signs a token holding the user's id and role and the browser sends it back on every request, so the server doesn't have to look anything up or store sessions at all. That is the main thing tokens would have saved us: one database read per each request and the connect-mongo dependency. But a JWT stays valid until it expires, so logging out only deletes the browser's copy, and a stolen token keeps working. Ending it for real would mean keeping a blocklist of revoked tokens in the database, which brings back the lookup we were trying to avoid. The token would also have to be stored somewhere, and if it went in localStorage, any script on the page could read it. With sessions, logout calls `req.session.destroy()` and the session is gone on the server. The browser only holds a random session id in an `httpOnly` cookie that page JavaScript can't read, and `req.session.regenerate()` gives a fresh id at every login. For a small app with one server and a database we already run, an extra lookup per request costs much less than writing token revocation ourselves.
