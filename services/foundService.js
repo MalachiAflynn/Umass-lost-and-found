@@ -1,13 +1,27 @@
 
 import foundRepository from "../repositories/foundRepository.js";
+import * as photoRepository from "../repositories/photoRepository.js";
 import { isOwnerOrAdmin } from "./ownership.js";
+import { photoFields } from "./photoRules.js";
 
 class FoundItmService {
   async getFoundItems() {
     return foundRepository.findAll();
   }
 
-  async addFoundItem(body = {}, user) {
+  // photo is the uploaded file from middleware/photoUpload.js, or undefined.
+  async addFoundItem(body = {}, user, photo) {
+    try {
+      return await this.saveFoundItem(body, user, photo);
+    } catch (err) {
+      // Level 3 support work (photos), see ai-disclosure/malachi-flynn.md:
+      // a rejected post should not leave its uploaded photo behind on disk.
+      await photoRepository.remove(photo?.filename);
+      throw err;
+    }
+  }
+
+  async saveFoundItem(body, user, photo) {
     const checkFields = [
       "title",
       "category",
@@ -32,10 +46,12 @@ class FoundItmService {
       throw valderror;
     }
 
-    // owner comes last so an owner field in the form can't override the logged-in user
+    // owner comes last so an owner field in the form can't override the logged-in user.
+    // The photo fields also come after ...body, so a photoUrl typed into the form is ignored.
     const data = {
       ...body,
       date: body.date || new Date(),
+      ...photoFields(photo, body),
       owner: user.id,
     };
 
@@ -56,7 +72,10 @@ class FoundItmService {
       throw err;
     }
 
-    return foundRepository.removeById(id);
+    const deleted = await foundRepository.removeById(id);
+    // Level 3 support work (photos): the photo goes once the item itself is deleted.
+    await photoRepository.remove(item.photoUrl);
+    return deleted;
   }
 }
 
