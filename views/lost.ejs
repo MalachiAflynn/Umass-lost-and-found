@@ -21,6 +21,13 @@
     <label class="block font-medium">Date <input type="date" name="date" class="mt-1 block w-full rounded border border-ink/40 bg-white px-3 py-2 text-base font-normal focus:border-maroon focus:outline-2 focus:outline-maroon"></label>
     <label class="block font-medium">Your name <input name="contactName" required class="mt-1 block w-full rounded border border-ink/40 bg-white px-3 py-2 text-base font-normal focus:border-maroon focus:outline-2 focus:outline-maroon"></label>
     <label class="block font-medium sm:col-span-2 lg:col-span-1">Your email <input type="email" name="contactEmail" required class="mt-1 block w-full rounded border border-ink/40 bg-white px-3 py-2 text-base font-normal focus:border-maroon focus:outline-2 focus:outline-maroon"></label>
+    <%# Level 3 support work (photos), see ai-disclosure/malachi-flynn.md %>
+    <label class="block font-medium sm:col-span-2 lg:col-span-1">Photo <span class="font-normal">(optional: JPG, PNG or WebP, up to 5 MB)</span>
+      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full rounded border border-ink/40 bg-white px-3 py-2 text-base font-normal file:mr-3 file:cursor-pointer file:rounded file:border file:border-maroon file:bg-white file:px-3 file:py-1 file:font-medium file:text-maroon focus:border-maroon focus:outline-2 focus:outline-maroon">
+    </label>
+    <label class="block font-medium sm:col-span-2 lg:col-span-1">Photo description <span class="font-normal">(needed if you add a photo)</span>
+      <input name="photoAlt" maxlength="200" class="mt-1 block w-full rounded border border-ink/40 bg-white px-3 py-2 text-base font-normal focus:border-maroon focus:outline-2 focus:outline-maroon">
+    </label>
     <button type="submit" class="cursor-pointer rounded bg-maroon px-4 py-3 font-semibold text-white hover:bg-maroon-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon sm:col-span-2 lg:col-span-1">Submit</button>
   </form>
 
@@ -39,6 +46,12 @@
       <li class="relative flex min-w-0 flex-col gap-1 border border-tag-edge bg-tag p-4 wrap-anywhere [clip-path:polygon(1.25rem_0,100%_0,100%_100%,0_100%,0_1.25rem)]">
         <span aria-hidden="true" class="absolute top-5 left-4 size-3 rounded-full bg-page"></span>
         <h3 class="pl-5 text-xl font-bold"><%= item.title %></h3>
+        <%# Level 3 support work (photos), see ai-disclosure/malachi-flynn.md %>
+        <% if (item.photoUrl) { %>
+          <img src="<%= item.photoUrl %>" alt="<%= item.photoAlt %>" loading="lazy" class="my-1 aspect-[4/3] w-full rounded border border-tag-edge bg-white object-cover">
+        <% } else { %>
+          <p class="my-1 flex h-20 w-full items-center justify-center rounded border border-dashed border-tag-edge text-sm">No photo</p>
+        <% } %>
         <p>Category: <%= item.category %></p>
         <% if (item.description) { %>
           <p>Description: <%= item.description %></p>
