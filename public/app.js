@@ -15,27 +15,50 @@ if (dateInput) {
     dateInput.max = localDate;
 }
 
+// Level 3 support work (photos), see ai-disclosure/malachi-flynn.md.
+// The photo description is only required once a photo has been chosen.
+const photoInput = form?.querySelector('input[name="photo"]');
+const photoAltInput = form?.querySelector('input[name="photoAlt"]');
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
+if (photoInput && photoAltInput) {
+    photoInput.addEventListener("change", () => {
+        photoAltInput.required = photoInput.files.length > 0;
+    });
+}
+
 if (form) {
     form.addEventListener("submit", async (event) => {
         event.preventDefault(); //stop the page from reloading
+        // Sent as multipart form data (not JSON) so the photo file can come along.
         const formInfo = new FormData(form);
-        const data = Object.fromEntries(formInfo);
+        const photo = formInfo.get("photo");
+        if (photo instanceof File && photo.size === 0) {
+            formInfo.delete("photo"); // no file chosen
+        } else if (photo instanceof File && photo.size > MAX_PHOTO_BYTES) {
+            message.textContent = "Photo must be 5 MB or smaller.";
+            return;
+        }
         let response;
         try{
-            response = await fetch(form.dataset.endpoint, 
-                {   
-                    method: "POST", 
-                    headers: { "Content-Type": "application/json" }, 
-                    body: JSON.stringify(data)
+            response = await fetch(form.dataset.endpoint,
+                {
+                    method: "POST",
+                    body: formInfo
                 }
             );
         } catch {
             message.textContent = "Could not reach the server.";
             return;
         }
-        const result = await response.json();
+        let result = {};
+        try {
+            result = await response.json();
+        } catch {
+            // not JSON, the general message below is used
+        }
         if (!response.ok) {
-            message.textContent = result.error;
+            message.textContent = result.error || "Something went wrong. Please try again.";
             return;
         }
         message.textContent = ""; //no error means empty message
@@ -43,6 +66,9 @@ if (form) {
             emptyMessage.remove();
         }
         form.reset();
+        if (photoAltInput) {
+            photoAltInput.required = false;
+        }
 
         const newItem = createItem(result);
         list.prepend(newItem);
@@ -80,6 +106,20 @@ function createItem(item) {
     h3.className = "pl-5 text-xl font-bold";
     h3.textContent = item.title;
     li.append(h3);
+    // Level 3 support work (photos): same markup as the cards in views/lost.ejs and found.ejs
+    if (item.photoUrl) {
+        const img = document.createElement("img");
+        img.src = item.photoUrl;
+        img.alt = item.photoAlt || "";
+        img.loading = "lazy";
+        img.className = "my-1 aspect-[4/3] w-full rounded border border-tag-edge bg-white object-cover";
+        li.append(img);
+    } else {
+        const noPhoto = document.createElement("p");
+        noPhoto.className = "my-1 flex h-20 w-full items-center justify-center rounded border border-dashed border-tag-edge text-sm";
+        noPhoto.textContent = "No photo";
+        li.append(noPhoto);
+    }
     const addLine = (text, className = "") => {
         const p = document.createElement("p");
         p.className = className;

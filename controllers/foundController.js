@@ -10,7 +10,7 @@ export const getFoundItems = asyncHandler(async (req, res) => {
   });
 });
 export const handlenewitem = asyncHandler(async (req, res) => {
-  const item = await foundService.addFoundItem(req.body, req.session.user);
+  const item = await foundService.addFoundItem(req.body, req.session.user, req.file);
   return res.status(201).json(item);
 });
 export const deleteFoundItem = asyncHandler(async (req, res) => {

@@ -7,7 +7,7 @@ export const showLostPage = asyncHandler(async (req, res) => {
 });
  
 export const createLostItem = asyncHandler(async (req, res) => {
-  const item = await lostService.reportLostItem(req.body, req.session.user);
+  const item = await lostService.reportLostItem(req.body, req.session.user, req.file);
   res.status(201).json(item);
 });
 
