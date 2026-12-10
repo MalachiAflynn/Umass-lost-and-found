@@ -6,6 +6,7 @@ import lostRoutes from "./routes/lost.js";
 import foundRoutes from "./routes/found.js";
 import authRoutes from "./routes/auth.js"
 import errorHandler from "./middleware/errorHandler.js";
+import { UPLOAD_DIR } from "./repositories/photoRepository.js";
 import session from "express-session";
 import { MongoStore } from "connect-mongo";
 
@@ -17,6 +18,14 @@ if (!process.env.SESSION_SECRET) {
 const app = express();
 const PORT = process.env.PORT || 3000;
 app.use("/health", healthRoutes);
+
+// Level 3 support work (photos), see ai-disclosure/malachi-flynn.md.
+// Uploaded photos are public images, so they are served before the session code.
+// nosniff makes the browser treat each file only as the image type its extension says.
+app.use("/uploads", express.static(UPLOAD_DIR, {
+  index: false,
+  setHeaders: (res) => res.set("X-Content-Type-Options", "nosniff"),
+}));
 
 app.set("view engine", "ejs");
 app.use(express.json());
