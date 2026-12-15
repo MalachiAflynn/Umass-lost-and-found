@@ -22,14 +22,14 @@
 
 ## Project domain
 
-We are planning on building a webapp that is a mobile version of a UMass camous lost and found. We did some research about campus lost and found, and saw that there are many different sites to find lost items. The domain would be all of campus, but just a centralized system. This would benefit UMass students and faculty alike making tracking down lost items much less of a headache.
+We are planning on building a webapp that is a mobile version of a UMass campus lost and found. We did some research about campus lost and found, and saw that there are many different sites to find lost items. The domain would be all of campus, but just a centralized system. This would benefit UMass students and faculty alike making tracking down lost items much less of a headache.
 
 ## Getting Started
 
 To run the project locally:
 
 1. Clone the repository:
-   `git clone https://github.com/MalachiAflynn/group-project.git`
+   `git clone https://github.com/MalachiAflynn/Umass-lost-and-found.git`
 
 2. Go into the project folder and open it in the dev container:
    `cd Umass-lost-and-found`
@@ -60,7 +60,7 @@ Browser (form + public/app.js fetch)
         |  GET /lost  or  GET /found  (page)   |   POST /lost  or  POST /found  (JSON)
         v
 routes/lost.js | routes/found.js        -> wires paths to controller functions
-                                           requireLogin on POST and DELETE (401 if not logged in)
+                                           middleware/requireLogin.js on POST and DELETE (401 if not logged in)
         |
         v
 controllers/lostController.js | foundController.js   -> req/res <-> service
@@ -72,7 +72,7 @@ services/lostService.js | foundService.js           -> validation (400 on bad in
                                                        -> 403 unless owner or admin
         |
         v
-repositories/lostRepository.js | foundRepository.js -> only layer that touches the DB
+repositories/lostRepository.js | foundRepository.js -> only layer the web app uses to touch the DB
         |
         v
 models/LostItem.js | FoundItem.js (Mongoose)  ->  MongoDB (dev container)
@@ -133,7 +133,7 @@ src/input.css -> Tailwind build (npm run build:css) -> public/style.css, linked 
 
 HTMX: DELETE /lost/:id and /found/:id return an empty 200, and HTMX swaps out that item's <li>
 
-Errors at any layer -> asyncHandler -> middleware/errorHandler.js -> JSON error response
+Errors at any layer -> middleware/asyncHandler.js -> middleware/errorHandler.js -> JSON error response
 ```
 
 ## Sprint 3: Tests and Styling
@@ -286,10 +286,19 @@ Lost is for someone who lost something. They post what it is and where they lost
 Found is for someone who found something. They post what they picked up, so the owner can contact them.
 Both pages show every report so people who have lost/found items can contact each other.
 
+Posting and deleting items needs a login. Without one, those routes return `401`.
+
 ### Routes
 
 | Method | Path     | What it does                                                                                                          |
 | ------ | -------- | --------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/health` | Returns `{"status":"ok"}`. No login needed. |
+| GET    | `/signup` | Shows the signup form. |
+| POST   | `/signup` | Creates an account and logs you in. |
+| GET    | `/login` | Shows the login form. |
+| POST   | `/login` | Logs you in. |
+| POST   | `/logout` | Logs you out. |
+| DELETE | `/lost/:id`, `/found/:id` | Deletes an item. Owner or admin only. |
 | GET    | `/`      | Redirects to `/lost`.                                                                                                 |
 | GET    | `/lost`  | Shows the Lost page with the report form and all lost items, newest being first.                                      |
 | POST   | `/lost`  | Saves a lost item. Returns `201` with the saved item, or `400` with an error message if a required field is missing.  |

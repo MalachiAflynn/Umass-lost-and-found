@@ -17,3 +17,7 @@ For Sprint 3 I used AI to help figure out syntax for css and tailwind and some g
 ## Sprint 4
 
 For Sprint 4 I used AI for some git commands, and for some help with markdown formatting.
+
+## Sprint 5
+
+For Sprint 5 I used AI to help me format the markdown readme.
