@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "start": "node server.js",
-     "build:css": "tailwindcss -i ./src/input.css -o ./public/style.css --minify",
+    "build:css": "tailwindcss -i ./src/input.css -o ./public/style.css --minify",
     "make-admin": "node scripts/makeAdmin.js"
   },
   "repository": {
@@ -28,7 +28,8 @@
     "ejs": "^7.0.2",
     "express": "^5.2.1",
     "express-session": "^1.19.0",
-    "mongoose": "^9.11.2"
+    "mongoose": "^9.11.2",
+    "multer": "^2.5.0"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.4",

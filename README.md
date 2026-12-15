@@ -98,6 +98,16 @@ express-session + connect-mongo -> session stored in MongoDB, browser only gets 
 GET /health -> routes/health.js -> controllers/healthController.js -> {"status":"ok"}
                (set up before the login code, so no login needed)
 
+Photos (Sprint 5, optional on both forms):
+POST /lost | /found (multipart form) -> requireLogin -> middleware/photoUpload.js (multer)
+        -> saves one JPG/PNG/WebP up to 5 MB to uploads/ under a random name (400 otherwise)
+        -> controller passes req.file to the service
+services/lostService.js | foundService.js -> services/photoRules.js photoFields()
+        -> photoUrl + photoAlt saved on the item (description required with a photo, 400 otherwise)
+        -> on any error, or after the item is deleted: repositories/photoRepository.js remove()
+repositories/photoRepository.js -> only layer that touches photo files in uploads/
+GET /uploads/<file> -> express.static(uploads/) in server.js, before the session code, with nosniff
+
 __tests__/lostService.test.js (Jest) -> runs services/lostService.js with
                                           lostRepository mocked, so no database is used
 
@@ -108,6 +118,10 @@ tests/foundService.test.js (Jest) -> runs services/foundService.js with
                                           foundRepository mocked (whitespace fields, delete 404)
 
 __tests__/healthController.test.js (Jest) -> tests getHealth, no database needed
+
+__tests__/photos.test.js (Jest) -> runs both services with lostRepository, foundRepository
+                                   and photoRepository mocked (photo rules, cleanup, 403)
+__tests__/photoRepository.test.js (Jest) -> removes only photo files we named, in uploads/
 
 
 Views (EJS, rendered by the controllers above; res.locals.user from the session):
@@ -233,6 +247,39 @@ You should see `200 OK`, `Content-Type: application/json`, and `{"status":"ok"}`
 
 The route is set up at the top of `server.js`, before any of the login code, so it always works. `npm test` also runs a test for it in `__tests__/healthController.test.js`.
 
+## Sprint 5: Photos on listings
+
+When you post a Lost or Found item you can attach one photo, so people can recognize their things at a glance. The photo is optional. Each card shows its photo, or a small "No photo" box when there isn't one.
+
+### Adding a photo
+
+1. Log in, then open `/lost` or `/found`.
+2. Fill in the form as usual, then choose a file under **Photo**. It has to be a JPG, PNG or WebP image, 5 MB or smaller.
+3. Fill in **Photo description**, for example "Blue backpack with a UMass patch". It becomes the image's alt text for screen reader users, so it is required whenever you add a photo.
+4. Click **Submit**. The new card shows the photo right away.
+
+### Rules the server enforces
+
+- Only logged-in users can upload. A logged-out upload gets `401` and nothing is saved.
+- A wrong file type, a file over 5 MB, more than one photo, or a photo without a description gets `400` with a message saying what to fix.
+- If a post is rejected for any reason, the photo that came with it is deleted, so rejected uploads never pile up.
+- Deleting an item also deletes its photo, and the same owner-or-admin rule from Sprint 4 applies: someone else's delete gets `403` and the photo stays.
+- Photos are saved under random names, never the uploader's file name, and served with `X-Content-Type-Options: nosniff`.
+
+### Where photos are stored
+
+Photos are saved in an `uploads/` folder in the project, which the server creates on startup. `uploads/` is in `.gitignore`, so photos are not committed and a fresh clone starts with none. The database only stores each photo's URL (`/uploads/<file>`) and description.
+
+### How to check it
+
+1. Sign up as user A, post a Lost item with a photo and a description, and check that the card shows the photo.
+2. Try posting with a `.txt` file, a file over 5 MB, and a photo with no description. Each one shows a red error message, and `ls uploads` shows no new file.
+3. Sign up as user B and try to delete A's item. Expect `403`, and the photo is still in `uploads/`.
+4. Log back in as A and delete the item. The card disappears and its file is gone from `uploads/`.
+5. Run `npm test`. `__tests__/photos.test.js` and `__tests__/photoRepository.test.js` cover these rules with the repositories mocked, so no database or real upload is needed.
+
+The photo feature is Level 3 support work, since no rubric row assesses it. It is declared in `ai-disclosure/malachi-flynn.md` and marked with comments where it lives in the code.
+
 ## Features
 
 Lost is for someone who lost something. They post what it is and where they lost it, so a finder can contact them.
@@ -248,15 +295,16 @@ Both pages show every report so people who have lost/found items can contact eac
 | POST   | `/lost`  | Saves a lost item. Returns `201` with the saved item, or `400` with an error message if a required field is missing.  |
 | GET    | `/found` | Shows the Found page with the report form and all found items, newest being first.                                    |
 | POST   | `/found` | Saves a found item. Returns `201` with the saved item, or `400` with an error message if a required field is missing. |
+| GET    | `/uploads/<file>` | Serves an item's photo. Both POST routes take a multipart form with an optional `photo` file (see Sprint 5: Photos on listings). |
 
 ### The Form
 
-There are seven fields to fill out in the form. There are five which
-are required: item name, category, location, contact name and email. Description and Date are optional. In addition, an empty date becomes today.
+There are nine fields to fill out in the form. There are five which
+are required: item name, category, location, contact name and email. Description, Date and Photo are optional, and Photo description is required only when you add a photo. In addition, an empty date becomes today.
 
 ### After You Submit
 
-`app.js` sends the form with fetch, the server checks and saves it, and then one of three things can happen: the item appears at the top and the form clears, the server's error message is shown in red, or "Could not reach the server." shows.
+`app.js` sends the form with fetch as multipart form data (so a photo can come along), the server checks and saves it, and then one of three things can happen: the item appears at the top and the form clears, the server's error message is shown in red, or "Could not reach the server." shows.
 
 ## Design Decisions
 
