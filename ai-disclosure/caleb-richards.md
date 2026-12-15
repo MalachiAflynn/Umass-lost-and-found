@@ -12,3 +12,6 @@ During this section, I used Claude to better understand the workflow of a web ap
 
 ## Sprint 4
 For this sprint, I used Claude to help me design some of the frontend look to match the login style to the rest of the application. I also used Claude to help organize the steps that I had to take to complete every portion of the authorization. I also used Claude to give me examples of how to use authorization in other apps.
+
+## Sprint 5
+For this sprint I did not use AI, expept for looking up a terminal command to clear the mongoDB database.
